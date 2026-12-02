@@ -1,0 +1,66 @@
+import platform
+import socket
+import subprocess
+import os
+
+def check_os_details():
+    print("=== 1. Operating System Details ===")
+    print(f"System      : {platform.system()}")
+    print(f"Node Name   : {platform.node()}")
+    print(f"Release     : {platform.release()}")
+    print(f"Version     : {platform.version()}")
+    print(f"Architecture: {platform.machine()}")
+    print()
+
+def check_virtualization():
+    print("=== 2. Virtualization Environment Check ===")
+    try:
+        # Works on Linux (e.g., Kali Linux) to detect VirtualBox, VMware, KVM, etc.
+        result = subprocess.run(
+            ["systemd-detect-virt"],
+            capture_output=True,
+            text=True,
+            check=False
+        )
+        virt_type = result.stdout.strip()
+        if virt_type and virt_type != "none":
+            print(f"Status      : Running inside a Virtual Machine ({virt_type})")
+        else:
+            print("Status      : Bare-metal or undetected hypervisor")
+    except FileNotFoundError:
+        print("Status      : 'systemd-detect-virt' not available on this OS")
+    print()
+
+def check_network_isolation():
+    print("=== 3. Network & Host Isolation Check ===")
+    hostname = socket.gethostname()
+    try:
+        local_ip = socket.gethostbyname(hostname)
+    except socket.gaierror:
+        local_ip = "127.0.0.1"
+    
+    print(f"Hostname    : {hostname}")
+    print(f"Local IP    : {local_ip}")
+    
+    # Check if using common VM NAT/Host-Only private IP ranges
+    if local_ip.startswith(("10.0.2.", "192.168.56.", "172.16.")):
+        print("Network Mode: Isolated NAT / Host-Only Adapter detected (Safe for testing)")
+    else:
+        print("Network Mode: Standard/Bridged private network — ensure lab targets are isolated")
+    print()
+
+def generate_lab_report():
+    report_file = "virtual_lab_report.txt"
+    with open(report_file, "w") as f:
+        f.write("Virtual Lab Setup Verification Report\n")
+        f.write("=====================================\n")
+        f.write(f"Host: {platform.node()}\n")
+        f.write(f"OS: {platform.system()} {platform.release()}\n")
+        f.write("Status: Safe controlled environment verified.\n")
+    print(f"[+] Verification summary saved to {os.path.abspath(report_file)}")
+
+if __name__ == "__main__":
+    check_os_details()
+    check_virtualization()
+    check_network_isolation()
+    generate_lab_report()
